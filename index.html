@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>刃 · BLADE | 星核猎手</title>
+<style>
+  :root {
+    --bg: #1F1F21;
+    --crimson: #C5180F;
+    --gold: #FFBB00;
+    --purple: #633B53;
+    --blue: #1F567A;
+    --text: #DEDAD7;
+    --text-dim: #8a8480;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+    overflow-x: hidden;
+    line-height: 1.8;
+  }
+
+  /* ===== 粒子画布 ===== */
+  #particles {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .content { position: relative; z-index: 1; }
+
+  /* ===== 首屏 Hero ===== */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    position: relative;
+  }
+
+  .hero-sub {
+    font-size: 0.85rem;
+    letter-spacing: 0.5em;
+    color: var(--crimson);
+    margin-bottom: 1rem;
+    opacity: 0;
+    animation: fadeUp 1s 0.3s forwards;
+  }
+
+  .hero-title {
+    font-size: clamp(4rem, 12vw, 9rem);
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    color: var(--text);
+    text-shadow:
+      0 0 40px rgba(197, 24, 15, 0.55),
+      0 0 80px rgba(197, 24, 15, 0.25);
+    opacity: 0;
+    animation: fadeUp 1s 0.6s forwards;
+  }
+
+  .hero-en {
+    font-family: 'Georgia', serif;
+    font-size: clamp(1rem, 2.5vw, 1.6rem);
+    letter-spacing: 0.6em;
+    color: var(--gold);
+    margin-top: 0.5rem;
+    opacity: 0;
+    animation: fadeUp 1s 0.9s forwards;
+  }
+
+  .hero-quote {
+    max-width: 520px;
+    margin-top: 2.5rem;
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    font-style: italic;
+    opacity: 0;
+    animation: fadeUp 1s 1.2s forwards;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    animation: float 2.2s ease-in-out infinite;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(10px); }
+  }
+
+  /* ===== 通用区块 ===== */
+  section {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 6rem 2rem;
+  }
+
+  .section-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.4em;
+    color: var(--crimson);
+    margin-bottom: 0.6rem;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 700;
+    margin-bottom: 2.5rem;
+    color: var(--text);
+  }
+
+  /* ===== 档案卡 ===== */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.2rem;
+  }
+
+  .profile-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    padding: 1.4rem 1.6rem;
+    backdrop-filter: blur(12px);
+    transition: transform 0.35s ease, border-color 0.35s ease;
+  }
+
+  .profile-card:hover {
+    transform: translateY(-4px) rotateX(1.5deg);
+    border-color: rgba(197, 24, 15, 0.5);
+  }
+
+  .profile-card .label {
+    font-size: 0.72rem;
+    letter-spacing: 0.25em;
+    color: var(--text-dim);
+    margin-bottom: 0.35rem;
+  }
+
+  .profile-card .value {
+    font-size: 1.05rem;
+    color: var(--text);
+  }
+
+  .profile-card .value.accent {
+    color: var(--crimson);
+    font-weight: 700;
+  }
+
+  /* ===== 时间线 ===== */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+    border-left: 1px solid rgba(197, 24, 15, 0.35);
+  }
+
+  .tl-item {
+    position: relative;
+    margin-bottom: 2.2rem;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .tl-item.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: -2.42rem;
+    top: 0.5rem;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--crimson);
+    box-shadow: 0 0 12px var(--crimson);
+  }
+
+  .tl-item h3 {
+    font-size: 1.05rem;
+    color: var(--gold);
+    margin-bottom: 0.35rem;
+  }
+
+  .tl-item p {
+    font-size: 0.92rem;
+    color: var(--text-dim);
+  }
+
+  /* ===== 技能卡片 ===== */
+  .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+
+  .skill-card {
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    padding: 1.3rem;
+    background: linear-gradient(145deg, rgba(197, 24, 15, 0.06), transparent);
+    transition: all 0.35s ease;
+    cursor: default;
+  }
+
+  .skill-card:hover {
+    border-color: var(--crimson);
+    background: linear-gradient(145deg, rgba(197, 24, 15, 0.14), transparent);
+    box-shadow: 0 0 30px rgba(197, 24, 15, 0.12);
+  }
+
+  .skill-card h4 {
+    font-size: 0.98rem;
+    color: var(--text);
+    margin-bottom: 0.3rem;
+  }
+
+  .skill-card span {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+
+  /* ===== 画廊占位 ===== */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .gallery-item {
+    aspect-ratio: 3 / 4;
+    border-radius: 10px;
+    background: linear-gradient(160deg, #2a2a2e, #1a1a1c);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    transition: transform 0.4s ease, border-color 0.4s ease;
+  }
+
+  .gallery-item:hover {
+    transform: scale(1.02);
+    border-color: rgba(197, 24, 15, 0.4);
+  }
+
+  /* ===== 台词轮播 ===== */
+  .quote-box {
+    text-align: center;
+    padding: 3rem 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  #quote-text {
+    font-size: 1.25rem;
+    font-style: italic;
+    color: var(--text);
+    min-height: 3.6em;
+    transition: opacity 0.5s ease;
+  }
+
+  #quote-text.fade { opacity: 0; }
+
+  /* ===== 页脚 ===== */
+  footer {
+    text-align: center;
+    padding: 3rem 2rem;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 640px) {
+    section { padding: 4rem 1.3rem; }
+    .profile-grid { grid-template-columns: 1fr 1fr; }
+    .skill-grid { grid-template-columns: 1fr; }
+    .timeline { padding-left: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="content">
+
+  <!-- HERO -->
+  <div class="hero">
+    <p class="hero-sub">星核猎手 · 不死之刃</p>
+    <h1 class="hero-title">刃</h1>
+    <p class="hero-en">BLADE</p>
+    <p class="hero-quote">“支离此身，千冶成刃。”<br>长生不是赐福，而是一场漫长的凌迟。</p>
+    <p class="scroll-hint">向下滚动 ↓</p>
+  </div>
+
+  <!-- 档案 -->
+  <section id="profile">
+    <p class="section-label">Profile</p>
+    <h2 class="section-title">角色档案</h2>
+    <div class="profile-grid">
+      <div class="profile-card">
+        <div class="label">原名</div>
+        <div class="value">应星</div>
+      </div>
+      <div class="profile-card">
+        <div class="label">战斗属性</div>
+        <div class="value accent">风</div>
+      </div>
+      <div class="profile-card">
+        <div class="label">命途</div>
+        <div class="value accent">毁灭</div>
+      </div>
+      <div class="profile-card">
+        <div class="label">阵营</div>
+        <div class="value">星核猎手</div>
+      </div>
+      <div class="profile-card">
+        <div class="label">武器</div>
+        <div class="value">古剑「支离」</div>
+      </div>
+      <div class="profile-card">
+        <div class="label">汉语 CV</div>
+        <div class="value">刘以嘉</div>
+      </div>
+      <div class="profile-card">
+        <div class="label">日语 CV</div>
+        <div class="value">三木眞一郎</div>
+      </div>
+      <div class="profile-card">
+        <div class="label">实装版本</div>
+        <div class="value">1.2「仙骸有终」</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 故事 -->
+  <section id="story">
+    <p class="section-label">Lore</p>
+    <h2 class="section-title">背景故事</h2>
+    <div class="timeline">
+      <div class="tl-item">
+        <h3>云上五骁 · 百冶</h3>
+        <p>曾是仙舟朱明传奇匠人“百冶”，师从怀炎，位列云上五骁。以锻造闻名，却因挚友白珩之死，踏上了无法回头的路。</p>
+      </div>
+      <div class="tl-item">
+        <h3>饮月之乱 · 不死诅咒</h3>
+        <p>与丹枫借持明族化龙妙法试图复活白珩，却造出孽龙酿成大祸。他染指丰饶令使倏忽的血肉，获得了不死之身——然而对他而言，长生是一种挥之不去的诅咒。</p>
+      </div>
+      <div class="tl-item">
+        <h3>忘却姓名 · 化为“刃”</h3>
+        <p>在一次次修复与重生中，他弄丢了自己的名字。最终，他选择了“刃”作为称呼——意为消磨自己，也撕碎敌人。</p>
+      </div>
+      <div class="tl-item">
+        <h3>星核猎手 · 寻求终结</h3>
+        <p>接受卡芙卡的交易，加入星核猎手。艾利欧许诺给他一场“葬礼”——真正的死亡。在那之前，他借卡芙卡的言灵压制魔阴身，继续挥剑。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 技能 -->
+  <section id="skills">
+    <p class="section-label">Combat</p>
+    <h2 class="section-title">技能与战斗风格</h2>
+    <div class="skill-grid">
+      <div class="skill-card">
+        <h4>支离剑</h4>
+        <span>普攻 · 以裂痕遍布的古剑斩击</span>
+      </div>
+      <div class="skill-card">
+        <h4>地狱变</h4>
+        <span>战技 · 消耗生命值强化攻击</span>
+      </div>
+      <div class="skill-card">
+        <h4>大辟万死</h4>
+        <span>终结技 · 将生命转化为毁灭之力</span>
+      </div>
+      <div class="skill-card">
+        <h4>倏忽恩赐</h4>
+        <span>天赋 · 受击或消耗生命时充能，触发追加攻击并回复生命</span>
+      </div>
+      <div class="skill-card">
+        <h4>业途风</h4>
+        <span>秘技 · 战斗外回复生命</span>
+      </div>
+      <div class="skill-card">
+        <h4>无尽形寿</h4>
+        <span>额外能力 · 强化生存与循环</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 画廊占位 -->
+  <section id="gallery">
+    <p class="section-label">Gallery</p>
+    <h2 class="section-title">立绘 · 视觉</h2>
+    <div class="gallery">
+      <div class="gallery-item">立绘占位 1</div>
+      <div class="gallery-item">立绘占位 2</div>
+      <div class="gallery-item">立绘占位 3</div>
+      <div class="gallery-item">立绘占位 4</div>
+    </div>
+  </section>
+
+  <!-- 台词轮播 -->
+  <section id="quotes" style="padding-top: 0;">
+    <div class="quote-box">
+      <p id="quote-text">“看看这建木，它依然还活着。”</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>非官方粉丝向角色展示站 · 角色与素材版权归米哈游 / HoYoverse 所有</p>
+  </footer>
+
+</div>
+
+<script>
+  /* ===== 粒子背景 ===== */
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function createParticle() {
+    return {
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.6 + 0.4,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: (Math.random() - 0.5) * 0.25 - 0.08,
+      alpha: Math.random() * 0.5 + 0.15,
+      color: Math.random() > 0.7 ? '197, 24, 15' : '222, 218, 215'
+    };
+  }
+
+  for (let i = 0; i < 90; i++) particles.push(createParticle());
+
+  function drawParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
+      ctx.fill();
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height;
+      if (p.y > canvas.height) p.y = 0;
+    });
+    requestAnimationFrame(drawParticles);
+  }
+  drawParticles();
+
+  /* ===== 时间线滚动触发 ===== */
+  const tlItems = document.querySelectorAll('.tl-item');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) e.target.classList.add('visible');
+    });
+  }, { threshold: 0.2 });
+  tlItems.forEach(el => observer.observe(el));
+
+  /* ===== 台词轮播 ===== */
+  const quotes = [
+    '“看看这建木，它依然还活着。只要建木矗立，怪物们…它们可以一遍遍卷土重来。”',
+    '“支离此身，千冶成刃。”',
+    '“长生不是赐福，是一种诅咒。”',
+    '“我的名字…已经不重要了。”'
+  ];
+  let qi = 0;
+  const qt = document.getElementById('quote-text');
+  setInterval(() => {
+    qt.classList.add('fade');
+    setTimeout(() => {
+      qi = (qi + 1) % quotes.length;
+      qt.textContent = quotes[qi];
+      qt.classList.remove('fade');
+    }, 500);
+  }, 4500);
+</script>
+
+</body>
+</html>
